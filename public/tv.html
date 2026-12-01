@@ -1,0 +1,126 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>KEVÃO · Telão</title><link rel="icon" href="/favicon.png">
+<style>
+:root{--preto:#1F1B18;--off:#F4EEE3;--terra:#AB492B;--areia:#D6C3A1}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#120f0d;color:var(--off);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Inter,Helvetica,Arial,sans-serif;overflow:hidden;cursor:none}
+#tela{position:fixed;inset:0;display:grid;grid-template-rows:1fr auto}
+#palco{position:relative;min-height:0;display:flex;align-items:center;justify-content:center;background:#120f0d}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .6s}
+video.on{opacity:1}
+/* faixa de pedidos */
+#faixa{display:flex;align-items:stretch;background:var(--preto);border-top:4px solid var(--terra);height:13vh;min-height:96px}
+.pe #faixa{height:11vh}
+#faixa .bl{display:flex;flex-direction:column;justify-content:center;padding:0 2.2vw;min-width:0}
+#faixa .tt{font-size:clamp(12px,1.25vw,22px);font-weight:700;letter-spacing:.22em;color:var(--areia);text-transform:uppercase;white-space:nowrap}
+.pe #faixa .tt{font-size:clamp(12px,1.9vw,22px)}
+#faixa .ls{display:flex;gap:.7vw;margin-top:.6vh;align-items:center;overflow:hidden;white-space:nowrap}
+#prontos{background:var(--terra);flex:0 0 auto;max-width:55%}
+#prontos .tt{color:var(--off)}
+.num{font-weight:900;font-size:clamp(28px,4vw,72px);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.pe .num{font-size:clamp(26px,6.2vw,70px)}
+#prontos .num{background:var(--off);color:var(--terra);border-radius:.4em;padding:.08em .32em}
+#prontos .num.novo{animation:pisca 1s ease-in-out 6}
+@keyframes pisca{50%{background:#fff;transform:scale(1.08)}}
+#preparo{flex:1}
+#preparo .num{color:var(--off);font-size:clamp(22px,2.8vw,52px);border:2px solid rgba(214,195,161,.45);border-radius:.4em;padding:.06em .3em}#faixa .ls{gap:clamp(8px,.9vw,16px)}
+.pe #preparo .num{font-size:clamp(20px,4.6vw,50px)}
+#info{flex:0 0 auto;text-align:right;align-items:flex-end}
+#info b{font-size:clamp(18px,2vw,36px);font-weight:800}
+.pe #info b{font-size:clamp(16px,3.4vw,34px)}
+#info small{font-size:clamp(11px,1vw,18px);color:var(--areia);margin-top:.4vh}
+.vz{color:var(--areia);font-size:clamp(14px,1.5vw,26px);font-weight:600}
+/* chamada grande */
+#chama{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,15,13,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:opacity .4s;text-align:center}
+#chama.on{opacity:1}
+#chama img{height:14vh;margin-bottom:3vh}
+#chama .k{font-size:clamp(18px,2.6vw,44px);font-weight:800;letter-spacing:.3em;color:var(--areia)}
+.pe #chama .k{font-size:clamp(18px,4.4vw,44px)}
+#chama .n{font-size:clamp(120px,24vw,420px);font-weight:900;line-height:.95;color:var(--off);font-variant-numeric:tabular-nums;letter-spacing:-.03em;margin:1vh 0 2vh;text-shadow:0 .06em .2em rgba(0,0,0,.5)}
+.pe #chama .n{font-size:clamp(120px,40vw,420px)}
+#chama.on .n{animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.5);opacity:0}}
+#chama .p{background:var(--terra);color:var(--off);font-weight:900;font-size:clamp(26px,4vw,72px);padding:.25em .8em;border-radius:.3em;letter-spacing:.02em}
+.pe #chama .p{font-size:clamp(24px,6.4vw,64px)}
+#chama .s{margin-top:2.4vh;font-size:clamp(16px,2vw,34px);color:var(--areia);font-weight:600}
+.pe #chama .s{font-size:clamp(15px,3.4vw,32px)}
+/* início */
+#ini{position:fixed;inset:0;background:var(--preto);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;cursor:pointer;text-align:center;padding:5vw}
+#ini img{height:28vh}
+#ini b{font-size:clamp(22px,3vw,48px)}
+#ini span{color:var(--areia);font-size:clamp(14px,1.6vw,26px);max-width:60ch}
+#off{position:fixed;top:1.4vh;right:1.4vw;background:#7a2a18;color:#fff;font-weight:700;padding:.5em .9em;border-radius:.5em;font-size:clamp(12px,1.1vw,18px);display:none}
+</style></head><body>
+<div id="tela">
+  <div id="palco"><video id="va" muted playsinline preload="auto"></video><video id="vb" muted playsinline preload="auto"></video></div>
+  <div id="faixa">
+    <div class="bl" id="prontos"><div class="tt">Pronto · retire no balcão</div><div class="ls" id="lsP"></div></div>
+    <div class="bl" id="preparo"><div class="tt">Preparando</div><div class="ls" id="lsF"><span class="vz">Faça seu pedido pelo celular: QR Code no balcão</span></div></div>
+    <div class="bl" id="info"><b id="relogio">--:--</b><small id="medio">@kevaohamburgueria</small></div>
+  </div>
+</div>
+<div id="chama"><img src="/logo.png" alt=""><div class="k">COMANDA</div><div class="n" id="chN">0</div><div class="p">PRONTO! RETIRE NO BALCÃO</div><div class="s">Bom apetite!</div></div>
+<div id="off">Sem conexão · tentando de novo</div>
+<div id="ini"><img src="/logo.png" alt=""><b>Toque para iniciar o telão</b><span>Ativa o som da chamada das comandas e a tela cheia. Depois é só deixar ligado.</span></div>
+<script>
+const SB="https://rahgwjqdghchkkpydjrh.supabase.co",KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJhaGd3anFkZ2hjaGtrcHlkanJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM5MjM3MzAsImV4cCI6MjEwOTQ5OTczMH0.Mqmjjah5Jf2G8-c338EOUSv7bcgdJH030xrAMuDszFI";
+const $=id=>document.getElementById(id);
+const Q=new URLSearchParams(location.search);
+/* ---------- orientação: ?pe força em pé, ?deitado força deitado; senão pela tela */
+const emPe=()=>Q.has("pe")?true:Q.has("deitado")?false:innerHeight>innerWidth;
+const LISTA=()=>emPe()?["v1","v2","v3","v4","v5"]:["h1","h2","h3","h4"];
+let ori=null,lista=[],idx=0,ativo=$("va"),prox=$("vb");
+function prepara(){const p=emPe();document.body.classList.toggle("pe",p);if(p===ori)return;ori=p;lista=LISTA();idx=0;toca(true);}
+function src(i){return "/telao/"+lista[i%lista.length]+".mp4";}
+function toca(reinicia){
+  if(reinicia){ativo.src=src(idx);ativo.load();}
+  ativo.classList.add("on");prox.classList.remove("on");
+  const p=ativo.play();if(p&&p.catch)p.catch(()=>{});
+  prox.src=src(idx+1);prox.load();
+}
+function vira(){idx=(idx+1)%lista.length;[ativo,prox]=[prox,ativo];ativo.currentTime=0;toca(false);}
+[$("va"),$("vb")].forEach(v=>{v.addEventListener("ended",()=>{if(v===ativo)vira();});v.addEventListener("error",()=>{if(v===ativo)setTimeout(vira,1500);});});
+addEventListener("resize",prepara);
+/* ---------- som da chamada */
+let ac=null;
+function bip(t0,f,d){const o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(0.5,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+d);o.connect(g);g.connect(ac.destination);o.start(t0);o.stop(t0+d+0.05);}
+function chime(){if(!ac)return;try{const t=ac.currentTime+0.05;[[0,880],[0.22,1175],[0.44,1568]].forEach(([dt,f])=>bip(t+dt,f,0.9));[[1.4,880],[1.62,1175],[1.84,1568]].forEach(([dt,f])=>bip(t+dt,f,0.9));}catch(e){}}
+/* ---------- chamadas */
+const fila=[];let chamando=false,visto=null;
+function chama(n){fila.push(n);if(!chamando)proxima();}
+function proxima(){const n=fila.shift();if(n==null){chamando=false;return;}chamando=true;
+  $("chN").textContent=String(n).replace(/^#/,"");$("chama").querySelector(".k").textContent=String(n).startsWith("#")?"PEDIDO":"COMANDA";
+  $("chama").classList.remove("on");void $("chama").offsetWidth;$("chama").classList.add("on");chime();
+  setTimeout(()=>{$("chama").classList.remove("on");setTimeout(proxima,700);},Number(Q.get("seg")||8)*1000);}
+/* ---------- dados */
+const chip=(t,c)=>{const s=document.createElement("span");s.className="num"+(c?" "+c:"");s.textContent=String(t).replace(/^#/,"#");return s;};
+let novos=new Set();
+function mostra(d){
+  const pr=(d.prontos||[]).slice(0,4),pp=(d.preparo||[]).slice(0,8);
+  const ids=(d.prontos||[]).map(p=>p.c+"@"+p.em);
+  if(visto===null)visto=new Set(ids);
+  else ids.forEach((id,i)=>{if(!visto.has(id)){visto.add(id);const c=d.prontos[i].c;novos.add(c);setTimeout(()=>{novos.delete(c);},20000);chama(c);}});
+  $("prontos").style.display=pr.length?"":"none";
+  $("lsP").replaceChildren(...pr.map(p=>chip(p.c,novos.has(p.c)?"novo":"")));
+  $("lsF").replaceChildren(...(pp.length?pp.map(c=>chip(c)):[Object.assign(document.createElement("span"),{className:"vz",textContent:"Faça seu pedido pelo celular: QR Code no balcão"})]));
+  $("medio").textContent=d.medio?("Tempo médio hoje: ~"+d.medio+" min"):"@kevaohamburgueria";
+}
+async function busca(){
+  try{const r=await fetch(SB+"/rest/v1/rpc/painel_tv",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:"{}",cache:"no-store"});
+    if(!r.ok)throw 0;mostra(await r.json());$("off").style.display="none";}
+  catch(e){$("off").style.display="block";}
+}
+function relogio(){const d=new Date();$("relogio").textContent=d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});}
+/* ---------- início */
+let lock=null;
+async function mantemLigada(){try{lock=await navigator.wakeLock.request("screen");}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){mantemLigada();busca();}});
+$("ini").onclick=()=>{try{ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume();}catch(e){}
+  try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});}catch(e){}
+  mantemLigada();$("ini").remove();chime();};
+if(Q.has("auto"))$("ini").remove();
+prepara();relogio();setInterval(relogio,15000);busca();setInterval(busca,Number(Q.get("int")||4)*1000);
+/* recarrega a página de madrugada (pega vídeos e versão nova) */
+setInterval(()=>{const h=new Date().getHours();if(h===5&&!chamando)location.reload();},3600000);
+</script></body></html>

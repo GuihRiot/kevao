@@ -562,7 +562,11 @@ addEventListener("pagehide",()=>{try{if(cart.length&&!enviou)KT.ev("saiu_carrinh
 document.addEventListener("visibilitychange",()=>{if(document.hidden)KT.flush(true);});
 function toca(vezes){try{somOk();if(!AC)return;for(let k=0;k<(vezes||1);k++)[0,.18,.36].forEach((d,i)=>{const t=AC.currentTime+k*.9+d,o=AC.createOscillator(),g=AC.createGain();o.frequency.value=[880,1108,1318][i];g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.3);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.32);});}catch(e){}}
 function telaLigada(on){try{if(on&&"wakeLock" in navigator&&!wl&&!document.hidden)navigator.wakeLock.request("screen").then(x=>{wl=x;x.addEventListener("release",()=>wl=null);}).catch(()=>{});if(!on&&wl){wl.release();wl=null;}}catch(e){}}
-function alertaPronto(){try{navigator.vibrate&&navigator.vibrate([500,200,500,200,800]);}catch(e){}toca(3);document.title="PRONTO! Retire no balcão";}
+function avisoSistema(t,b){try{if(!("Notification" in window)||Notification.permission!=="granted")return;const o={body:b,icon:"/icon-192.png",badge:"/icon-192.png",vibrate:[500,200,500],tag:"kv-pronto",renotify:true};
+  if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification(t,o)).catch(()=>{try{new Notification(t,o);}catch(e){}});else new Notification(t,o);}catch(e){}}
+function pedeAviso(){try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission();}catch(e){}}
+function alertaPronto(){try{navigator.vibrate&&navigator.vibrate([500,200,500,200,800]);}catch(e){}toca(3);document.title="PRONTO! Retire no balcão";
+  const st=ls.get("kv_ped")||{};avisoSistema("Seu pedido está pronto!",(st.nome?String(st.nome).split(/\s+/)[0]+", ":"")+"retire no balcão. Bom apetite!");}
 function drawCheckout(){
   if(!cart.length){tela="menu";return draw();}
   const KM=modoKm();
@@ -731,8 +735,8 @@ async function drawStatus(){
       box.replaceChildren(el("div",{style:"font-weight:800;font-size:18px"},"Como foi o seu pedido?"),el("div",{class:"mut",style:"font-size:14px"},"Toque nas estrelas. Leva 5 segundos."),est,...(avNota?[ta,env]:[]));};
     desenha();return box;})():"";
   const reforco=balc&&!fim&&!pronto?el("div",{class:"aviso"},
-    el("b",{},"Deixe esta tela aberta"),el("div",{},"Quando o pedido ficar pronto, o celular vibra e toca"+(st.aviso?", e você também recebe um aviso no WhatsApp.":".")),
-    el("button",{onclick:()=>{somOk();toca(1);try{navigator.vibrate&&navigator.vibrate(200);}catch(e){}}},"Testar o som do aviso")):"";
+    el("b",{},"Deixe esta tela aberta"),el("div",{},"Quando o pedido ficar pronto, o celular vibra, toca, mostra um aviso e sua comanda aparece na TV"+(st.aviso?", e você também recebe um aviso no WhatsApp.":".")),
+    el("button",{onclick:()=>{pedeAviso();somOk();toca(1);try{navigator.vibrate&&navigator.vibrate(200);}catch(e){}}},"Ativar e testar o aviso")):"";
   $("app").replaceChildren(el("div",{class:"card"+(pronto?" pronto":"")},
     s&&s.num?el("div",{class:"mut",style:"font-weight:700"},"Pedido #"+s.num):el("div",{class:"mut",style:"font-weight:700"},"Seu pedido"),
     el("div",{class:"stt"},t),el("div",{class:"mut"},d),

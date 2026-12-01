@@ -213,7 +213,7 @@ header button.ping .bdg svg{animation:sino 1.2s ease 3;transform-origin:50% 10%}
 <section id="vCaixa">
   <div class="card" id="onlineCard" style="margin:0 0 12px;border:2px solid var(--ok)" hidden><div class="row" style="align-items:center;gap:8px"><h3 style="margin:0;flex:1">Pedidos online</h3><button id="cfgDel" class="btn sec" style="margin:0;padding:6px 10px;font-size:13px" hidden>Config.</button><button id="lojaBtn" class="btn sec" style="margin:0;padding:6px 10px;font-size:13px" hidden></button></div><div id="online"></div></div>
     <div class="card" id="agrCard" style="margin:0 0 12px;border:2px solid #25D366" hidden><h3>Agradecer clientes</h3><div class="mut" style="margin:-4px 0 6px;font-size:14px">O motoqueiro confirmou a entrega. O botão abre o WhatsApp com a mensagem pronta; é só tocar em enviar.</div><div id="agr"></div></div>
-  <input id="cli" placeholder="Nome do cliente ou mesa" style="font-size:18px;padding:14px;margin:0 0 10px;border:2px solid var(--ac)">
+  <div style="display:flex;gap:8px;margin:0 0 10px"><input id="cli" placeholder="Nome do cliente ou mesa" style="flex:1;min-width:0;font-size:18px;padding:14px;margin:0;border:2px solid var(--ac)"><input id="cmd" inputmode="numeric" maxlength="3" placeholder="Comanda" title="Número da comanda (aparece na TV quando ficar pronto)" style="width:118px;flex:none;font-size:18px;padding:14px;margin:0;text-align:center"></div>
     <div class="card" id="aguardaCard" style="margin-top:0;border:2px solid var(--ac)" hidden><h3>Entregar ao cliente</h3><div id="aguarda"></div></div>
   <div class="chips" id="tipos"></div>
   <div id="menuArea"><div class="chips" id="chips"></div>
@@ -644,8 +644,8 @@ $("send").onclick=async()=>{
   const itens=cart.flatMap(i=>{const cont={};(i.adic||[]).forEach(n=>cont[n]=(cont[n]||0)+1);return [{n:i.n,p:i.p,q:i.q,obs:i.obs.trim(),combo:!!i.combo},...Object.keys(cont).map(n=>({n:"+ "+n,p:ADP(n),q:i.q*cont[n],obs:"p/ "+i.n,combo:false}))];});
   try{
     const sb=soBebida();
-    await ordersRef.add({num,soBebida:sb,cliente:$("cli").value.trim()||(sb?"Bebida avulsa":"Sem nome"),tipo,pago,pag,end:$("end").value.trim(),troco:$("troco").value.trim(),obs:$("obsG").value.trim(),itens,entrega:tipo==="Delivery"?taxa():0,total:total(),status:sb?"nocaixa":"novo",createdAt:Date.now()});
-    cart=[];tipo="Local";pago=false;pag="";cat="Lanches";$("cli").value="";$("obsG").value="";$("end").value="";$("troco").value="";$("taxa").value="";$("km").value="";$("kmRes").textContent="";$("kmInfo").textContent="calcula a taxa sozinho";renderCart();drawCaixa();
+    await ordersRef.add({num,soBebida:sb,cliente:$("cli").value.trim()||(sb?"Bebida avulsa":"Sem nome"),tipo,pago,pag,end:$("end").value.trim(),troco:$("troco").value.trim(),obs:$("obsG").value.trim(),itens,entrega:tipo==="Delivery"?taxa():0,total:total(),status:sb?"nocaixa":"novo",createdAt:Date.now(),...(($("cmd").value.replace(/\D/g,"")&&tipo!=="Delivery")?{comanda:$("cmd").value.replace(/\D/g,"")}:{})});
+    cart=[];tipo="Local";pago=false;pag="";cat="Lanches";$("cli").value="";$("cmd").value="";$("obsG").value="";$("end").value="";$("troco").value="";$("taxa").value="";$("km").value="";$("kmRes").textContent="";$("kmInfo").textContent="calcula a taxa sozinho";renderCart();drawCaixa();
     showToast(sb?"Bebida #"+num+" registrada · está em Entregar ao cliente":"Pedido #"+num+" enviado para a cozinha");window.scrollTo({top:0,behavior:"smooth"});try{$("cli").focus({preventScroll:true});}catch(e){}
   }catch(e){failWarn(e,"Não foi possível enviar o pedido. Verifique a conexão e tente de novo.");b.disabled=false;}
 };
@@ -1002,7 +1002,7 @@ const live=orders.filter(o=>!["entregue","cancelado","nocaixa"].includes(o.statu
         o.end?el("div",{},endTxt(o)):"",o.fone?el("div",{class:"mut"},"Tel.: ",el("a",{href:"tel:"+o.fone,style:"color:inherit"},fmtFone(o.fone))):"",
         el("a",{class:"btn",style:"display:block;text-align:center;text-decoration:none;margin:8px 0 0;padding:9px 12px;font-size:14px;background:#25D366;color:#10301C",href:linkMoto(o),target:"_blank",rel:"noopener"},"Enviar ao motoqueiro (WhatsApp)")):"",
       moto&&rotaAtiva().length?el("div",{class:"go",style:"margin-top:6px"},"MOTOQUEIRO EM ROTA · "+rotaAtiva().length+" entrega(s) ainda não confirmada(s)"):"",
-      el("button",{class:"btn",onclick:e=>{const b=e.target;if(moto){const ra=rotaAtiva();if(ra.length&&!libera.has(o.id)){libera.add(o.id);setTimeout(()=>{libera.delete(o.id);renderKitchen();},8000);renderKitchen();return;}}libera.delete(o.id);b.disabled=true;ordersRef.doc(o.id).update(moto?{status:nx,moto:true,saiuEm:Date.now()}:{status:nx}).catch(e=>failWarn(e,"Falha ao atualizar o pedido."));}},moto&&libera.has(o.id)?"Ele ainda está em rota. Liberar mesmo assim?":txt));
+      el("button",{class:"btn",onclick:e=>{const b=e.target;if(moto){const ra=rotaAtiva();if(ra.length&&!libera.has(o.id)){libera.add(o.id);setTimeout(()=>{libera.delete(o.id);renderKitchen();},8000);renderKitchen();return;}}libera.delete(o.id);b.disabled=true;ordersRef.doc(o.id).update(moto?{status:nx,moto:true,saiuEm:Date.now()}:nx==="pronto"?{status:nx,prontoEm:Date.now()}:{status:nx}).catch(e=>failWarn(e,"Falha ao atualizar o pedido."));}},moto&&libera.has(o.id)?"Ele ainda está em rota. Liberar mesmo assim?":txt));
   };
   k.replaceChildren(panel,el("p",{class:"mut",style:"margin:0 0 6px"},fila.length+" na fila"+(prontos.length?" · "+prontos.length+" pronto(s)":"")+" · ",el("span",{class:"aovivo"},"ao vivo"),lastSync?" · "+new Date(lastSync).toLocaleTimeString("pt-BR"):""),
     ...prontos.map(o=>card(o,0)),...fila.map((o,i)=>card(o,i+1)));
