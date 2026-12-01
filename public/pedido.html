@@ -617,7 +617,7 @@ function drawCheckout(){
   const troco=el("div",{class:"mut",style:"font-size:14px;margin-top:8px;padding:10px 12px;border:1px dashed var(--ac);border-radius:10px"},"Pagando em dinheiro, o troco é devolvido via Pix.");
   troco.hidden=pag!=="Dinheiro";
   const pixInfo=el("div",{});
-  const drawPix=()=>{pixInfo.replaceChildren(...(pag==="Pix"&&L.pix&&L.pix.chave?[pixBox()]:[]));};
+  const drawPix=()=>{pixInfo.replaceChildren(...(pag==="Pix"&&L.pix&&L.pix.chave?[pixBox(),el("div",{class:"mut",style:"font-size:14px;margin-top:6px"},"Faça o Pix do valor total e envie o comprovante no nosso WhatsApp. O botão aparece assim que você enviar o pedido.")]:[]));};
   const pgs=el("div",{class:"pgs"},...["Crédito","Débito","Pix","Dinheiro"].map(t=>el("button",{class:t===pag?"on":"",onclick:()=>{pag=t;cli.pag=t;ls.set("kv_cli",cli);[...pgs.children].forEach(b=>b.className=b.textContent===t?"on":"");troco.hidden=t!=="Dinheiro";drawPix();}},t)));
   const obsG=el("textarea",{placeholder:"Alguma observação para o pedido?",maxlength:"200",style:"min-height:56px"});
   const erro=el("div",{class:"err",hidden:""});
@@ -644,7 +644,7 @@ function drawCheckout(){
     ...campos,
     el("div",{class:"lbl"},MODO==="Delivery"?"Pagamento na entrega":"Pagamento"),MODO==="Delivery"?el("div",{class:"mut",style:"font-size:14px;margin:-2px 0 8px"},"Você paga quando o pedido chegar: crédito ou débito na maquininha (o motoqueiro leva) ou Pix."):"",pgs,troco,pixInfo,
     MODO==="Mesa"?el("div",{class:"mut",style:"font-size:14px;margin-top:6px"},"Você paga no caixa ou para quem levar seu pedido."):"",
-    MODO==="Balcão"?el("div",{class:"mut",style:"font-size:14px;margin-top:6px"},"Você paga no caixa. Assim que o pagamento for confirmado, seu pedido vai pra chapa."):"",
+    MODO==="Balcão"?el("div",{class:"mut",style:"font-size:14px;margin-top:6px"},"Você paga no caixa ou pelo Pix (com o comprovante no WhatsApp). Assim que o pagamento for confirmado, seu pedido vai pra chapa."):"",
     el("div",{class:"lbl"},"Observação geral"),obsG,clube,erro,el("button",{class:"ajuda",onclick:()=>abreAjuda("checkout")},"Algo não funcionou? Conte pra gente"));
   recalc();drawPix();
   const txtEnv=fase().fase==="espera"?"Entrar na lista de espera":"Enviar pedido";
@@ -675,7 +675,7 @@ function msgWA(r,fone,obsGeral,KM){
   const b=(L.bairros||[]).find(x=>x.n===cli.bairro),taxa=KM?(cot?+cot.taxa:0):(b?+b.t:0),end=endCli(KM);
   const T=[fase().fase==="espera"?"*Pedido pelo site · KEVÃO · LISTA DE ESPERA*":"*Pedido pelo site · KEVÃO*","Código: "+String(r.id).slice(-5).toUpperCase(),"","*Cliente:* "+cli.nome.trim(),"*Telefone:* "+fone,KM?"*Distância:* "+(cot?kmTxt(cot.km):"")+" (entrega "+brl(taxa)+")":"*Região:* "+(cli.bairro||"")+" (entrega "+brl(taxa)+")","*Endereço:* "+end,"Mapa: https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(end+(/londrina/i.test(end)?"":", Londrina - PR")),"","*Itens:*"];
   cart.forEach(i=>{T.push("• "+i.q+"× "+i.n+(i.combo?" + combo":"")+" · "+brl(precoLinha(i)));if((i.adic||[]).length)T.push("   adicionais: "+i.adic.join(", "));if(i.obs)T.push("   obs.: "+i.obs);});
-  T.push("","Subtotal: "+brl(sub()),"Entrega: "+brl(taxa),"*Total: "+brl(r.total)+"*","*Pagamento na entrega:* "+pag+(pag==="Dinheiro"?" (troco devolvido via Pix)":pag==="Pix"?"":" (levar maquininha)"));
+  T.push("","Subtotal: "+brl(sub()),"Entrega: "+brl(taxa),"*Total: "+brl(r.total)+"*","*Pagamento na entrega:* "+pag+(pag==="Dinheiro"?" (troco devolvido via Pix)":pag==="Pix"?" (comprovante enviado aqui no WhatsApp)":" (levar maquininha)"));
   if(obsGeral)T.push("*Obs.:* "+obsGeral);
   return "https://wa.me/"+WA+"?text="+encodeURIComponent(T.join("\n"));
 }
@@ -694,8 +694,10 @@ async function cota(body,bt,res,recalc){let ok=null;
   bt.disabled=false;bt.textContent=t0;recalc();return ok;
 }
 function pixBox(){
-  const k=L.pix.chave;const b=el("button",{onclick:async()=>{try{await navigator.clipboard.writeText(k);b.textContent="Copiado!";}catch(e){b.textContent="Copie ao lado";}setTimeout(()=>b.textContent="Copiar",2000);}},"Copiar");
-  return el("div",{},el("div",{class:"pix"},el("code",{},k),b),L.pix.nome?el("div",{class:"mut",style:"font-size:14px;margin-top:4px"},"Em nome de "+L.pix.nome):"");
+  const k=String(L.pix.chave).trim(),dg=k.replace(/\D/g,""),cpf=/^\d{11}$/.test(k.replace(/[.\-\s]/g,""));
+  const mostra=cpf?dg.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,"$1.$2.$3-$4"):k,copia=cpf?dg:k;
+  const b=el("button",{onclick:async()=>{try{await navigator.clipboard.writeText(copia);b.textContent="Copiado!";}catch(e){b.textContent="Copie ao lado";}setTimeout(()=>b.textContent="Copiar",2000);}},"Copiar");
+  return el("div",{},el("div",{class:"pix"},el("code",{},(cpf?"CPF ":"")+mostra),b),L.pix.nome?el("div",{class:"mut",style:"font-size:14px;margin-top:4px"},"Em nome de "+L.pix.nome):"");
 }
 
 /* ---------- acompanhamento ---------- */
@@ -710,7 +712,8 @@ async function drawStatus(){
   if(st.modo==="Balcão"&&s){
     const nm=String(st.nome||"").trim().split(/\s+/)[0];
     const cm=s.comanda?String(s.comanda):"";
-    if(s.status==="online"){t=(nm?nm+", agora":"Agora")+" é só pagar no caixa";d="Passe no caixa, pague "+brl(s.total)+" (diga: pedido "+(nm?"de "+nm:"do balcão")+") e pegue a sua comanda. Depois é só escolher sua mesa: quando a comanda tocar e acender, seu lanche está pronto.";}
+    if(s.status==="online"&&st.pag==="Pix"){t=(nm?nm+", agora":"Agora")+" é só fazer o Pix";d="Pague "+brl(s.total)+" pelo Pix abaixo e envie o comprovante no WhatsApp. Depois, passe no caixa (diga: pedido "+(nm?"de "+nm:"do balcão")+") e pegue a sua comanda.";}
+    else if(s.status==="online"){t=(nm?nm+", agora":"Agora")+" é só pagar no caixa";d="Passe no caixa, pague "+brl(s.total)+" (diga: pedido "+(nm?"de "+nm:"do balcão")+") e pegue a sua comanda. Depois é só escolher sua mesa: quando a comanda tocar e acender, seu lanche está pronto.";}
     else if(s.status==="novo"||s.status==="preparo"){t="Pagamento confirmado"+(nm?", "+nm:"")+"!";d="Seu pedido #"+(s.num||"")+" já está "+(s.status==="novo"?"na fila da cozinha":"na chapa")+". "+(cm?"Fique com a comanda "+cm+": quando ela tocar e acender, retire no balcão.":"Quando ficar pronto, retire no balcão.");}
     else if(s.status==="pronto"||s.status==="nocaixa"){t=(nm?nm+", seu":"Seu")+" pedido está pronto!";d="Pedido #"+(s.num||"")+": "+(cm?"traga a comanda "+cm+" e ":"")+"retire no balcão. Bom apetite!";}}
   if(s&&s.status==="online"&&s.espera){const F=s.fase||{};t="Você está na lista de espera";d=(s.pos?"Seu pedido é o "+s.pos+"º da fila. ":"")+"Abrimos às "+hh(F.abre||"18:30")+" e, assim que a gente chegar, ele vai direto pra chapa.";}
@@ -745,7 +748,8 @@ async function drawStatus(){
     n?el("div",{class:"steps"},...[1,2,3,4,5].map(i=>el("i",{class:i<=n?"on":""}))):"",
     el("div",{class:"sum",style:"color:var(--tx);font-weight:700"},el("span",{},"Total"),el("span",{},brl(s?s.total:st.total))),
     el("div",{class:"mut"},"Pagamento: "+st.pag+(s&&s.pago?" · pago":"")),premio,
-    st.pag==="Pix"&&L&&L.pix&&L.pix.chave&&!(s&&s.pago)?el("div",{style:"margin-top:8px"},el("div",{class:"lbl"},"Chave Pix"),pixBox(),el("div",{class:"mut",style:"font-size:13px;margin-top:6px"},"Depois de pagar, mostre o comprovante na entrega ou no caixa.")):"",
+    st.pag==="Pix"&&L&&L.pix&&L.pix.chave&&!(s&&s.pago)?el("div",{style:"margin-top:8px"},el("div",{class:"lbl"},"Chave Pix"),pixBox(),el("div",{class:"mut",style:"font-size:14px;margin-top:8px"},"Depois de pagar, envie o comprovante no nosso WhatsApp:"),
+      el("a",{class:"btn",style:"margin-top:8px;background:#25D366;color:#10301C",target:"_blank",rel:"noopener",href:"https://wa.me/"+WA+"?text="+encodeURIComponent("Olá! Segue o comprovante do Pix"+(s&&s.num?" do pedido #"+s.num:"")+(st.nome?" ("+st.nome+")":"")+" · Total "+brl(s?s.total:st.total)+(st.modo==="Balcão"?" · pedido no balcão":st.modo==="Delivery"?" · delivery":"")+"\n(anexe o comprovante)")},"Enviar comprovante no WhatsApp")):"",
     el("p",{class:"mut",style:"font-size:13px;margin:14px 0 0"},fim?"":"Esta tela se atualiza sozinha."),reforco),
     aval,
     st.wa&&!fim?el("div",{class:"card",style:"border:2px solid #25D366;margin-top:0"},el("div",{style:"font-weight:800;font-size:18px"},"Último passo: confirme pelo WhatsApp"),el("div",{class:"mut",style:"margin:4px 0 12px"},"Toque abaixo e envie a mensagem que já vem pronta com o seu pedido e o endereço."),el("a",{class:"btn",href:st.wa,target:"_blank",rel:"noopener",style:"background:#25D366;color:#10301C"},"Enviar pedido no WhatsApp")):"",
