@@ -250,11 +250,12 @@ header button.ping .bdg svg{animation:sino 1.2s ease 3;transform-origin:50% 10%}
 <section id="vRes" hidden>
   <div class="rbar"><button id="rMenuBtn" class="hamb" aria-label="Abrir menu do Resumo" aria-expanded="false"><span></span><span></span><span></span></button><div id="rAtual">Painel · últimos 30 dias</div></div>
   <div id="rMenu" class="rmenu" hidden></div>
-  <div class="chips" hidden><button id="rPainel" class="on">Painel</button><button id="rDia">Dia</button><button id="rMes">Mês</button><button id="rCons" hidden>Consumo interno</button><button id="rMoto" hidden>Motoboy</button><button id="rClube" hidden>Clube Kevão</button><button id="rSite" hidden>Relatório do site</button></div>
+  <div class="chips" hidden><button id="rPainel" class="on">Painel</button><button id="rDia">Dia</button><button id="rMes">Mês</button><button id="rCons" hidden>Consumo interno</button><button id="rMoto" hidden>Motoboy</button><button id="rClube" hidden>Clube Kevão</button><button id="rSite" hidden>Relatório do site</button><button id="rBkp" hidden>Backups</button></div>
   <div id="blocoPainel"><div class="chips" id="pPer" hidden></div><div id="painel"></div></div>
   <div id="blocoDia" hidden><div class="card" style="margin-top:0"><h3>Histórico por dia</h3><input type="date" id="dia"><div class="mut" style="margin-top:6px">Escolha uma data para ver aquele dia. A data fica fixa enquanto você navega pelo sistema.</div><button class="btn sec" id="hojeBtn" style="margin-top:8px">Voltar para hoje</button> <button class="btn sec" id="fechaBtn" style="margin-top:8px">Fechamento do dia</button></div><div id="res"></div></div>
   <div id="blocoMoto" hidden><div id="motoBox"></div></div>
   <div id="blocoClube" hidden><div id="clubeBox"><div class="card"><span class="mut">Carregando…</span></div></div></div>
+  <div id="blocoBkp" hidden><div id="bkpBox"><div class="card"><span class="mut">Carregando…</span></div></div></div>
   <div id="blocoSite" hidden><div class="chips" id="sitePer" style="margin:0 0 10px"></div><div id="siteBox"><div class="card"><span class="mut">Carregando…</span></div></div></div>
   <div id="blocoCons" hidden>
   <div class="card" style="margin-top:0"><h3>Consumo interno da equipe</h3>
@@ -472,8 +473,8 @@ $("tCaixa").onclick=()=>setView("caixa");$("tCoz").onclick=()=>setView("cozinha"
 $("hojeBtn").onclick=()=>{delete $("dia").dataset.m;$("dia").value=new Date().toLocaleDateString("sv-SE");renderRes();};
 $("mesBtn").onclick=()=>{delete $("mes").dataset.m;$("mes").value=new Date().toLocaleDateString("sv-SE").slice(0,7);renderMes();};
 $("fechaBtn").onclick=abreFechamento;
-function rTab(t){[["rPainel","blocoPainel"],["rDia","blocoDia"],["rMes","blocoMes"],["rCons","blocoCons"],["rMoto","blocoMoto"],["rClube","blocoClube"],["rSite","blocoSite"]].forEach(([b,k])=>{$(b).className=b===t?"on":"";$(k).hidden=b!==t;});if(t==="rPainel")renderPainel();if(t==="rCons")renderCons();if(t==="rMoto")renderMoto();if(t==="rClube")renderClube();if(t==="rSite")renderSite();}
-$("rCons").onclick=()=>rTab("rCons");$("rClube").onclick=()=>rTab("rClube");$("rSite").onclick=()=>rTab("rSite");
+function rTab(t){[["rPainel","blocoPainel"],["rDia","blocoDia"],["rMes","blocoMes"],["rCons","blocoCons"],["rMoto","blocoMoto"],["rClube","blocoClube"],["rSite","blocoSite"],["rBkp","blocoBkp"]].forEach(([b,k])=>{$(b).className=b===t?"on":"";$(k).hidden=b!==t;});if(t==="rPainel")renderPainel();if(t==="rCons")renderCons();if(t==="rMoto")renderMoto();if(t==="rClube")renderClube();if(t==="rSite")renderSite();if(t==="rBkp")renderBkp();}
+$("rCons").onclick=()=>rTab("rCons");$("rClube").onclick=()=>rTab("rClube");$("rSite").onclick=()=>rTab("rSite");$("rBkp").onclick=()=>rTab("rBkp");
 $("rPainel").onclick=()=>rTab("rPainel");$("rDia").onclick=()=>rTab("rDia");
 $("verHist").onclick=()=>{setView("resumo");rTab("rDia");window.scrollTo(0,0);};$("rMes").onclick=()=>rTab("rMes");
 addEventListener("hashchange",()=>{const h=location.hash.slice(1);setView(["cozinha","resumo"].includes(h)?h:"caixa");});
@@ -1167,10 +1168,10 @@ function resumo(){
 
 /* ---------- menu (três tracinhos) do Resumo ---------- */
 let rAtualTab="rPainel";
-const R_NOMES={rPainel:"Painel",rDia:"Dia (fechamento)",rMes:"Mês",rCons:"Consumo interno",rMoto:"Motoboy (entregas e repasse)",rClube:"Clube Kevão",rSite:"Relatório do site"};
+const R_NOMES={rPainel:"Painel",rDia:"Dia (fechamento)",rMes:"Mês",rCons:"Consumo interno",rMoto:"Motoboy (entregas e repasse)",rClube:"Clube Kevão",rSite:"Relatório do site",rBkp:"Backups"};
 function rLabel(){$("rAtual").textContent=R_NOMES[rAtualTab]+(rAtualTab==="rPainel"?" · últimos "+PER+" dias":"");}
 function rMenuDraw(){
-  const tabs=["rPainel","rDia","rMes","rMoto","rCons","rClube","rSite"].filter(t=>!$(t).hidden);
+  const tabs=["rPainel","rDia","rMes","rMoto","rCons","rClube","rSite","rBkp"].filter(t=>!$(t).hidden);
   const it=(txt,on,fn)=>el("button",{class:"ri"+(on?" on":""),onclick:()=>{fn();rMenuClose();}},txt);
   $("rMenu").replaceChildren(el("div",{class:"rg"},"Ver"),...tabs.map(t=>it(R_NOMES[t],t===rAtualTab,()=>{rAtualTab=t;rTab(t);rLabel();})),
     ...(rAtualTab==="rPainel"?[el("div",{class:"rg"},"Período do painel"),...[7,14,30,90].map(n=>it("Últimos "+n+" dias",n===PER,()=>{PER=n;renderPainel();rLabel();}))]:[]));
@@ -1353,9 +1354,40 @@ async function renderSite(force){
       linha("Aparelhos",Object.entries(r.dispositivos||{}).map(([k,v])=>k+" "+v).join(" · ")||"–"),linha("Por tipo",Object.entries(r.porModo||{}).map(([k,v])=>k+" "+v).join(" · ")||"–"),
       el("div",{class:"mut",style:"font-size:13px;margin-top:8px"},"Os dados do site são anônimos: não guardam nome nem telefone, só o que aconteceu na tela.")));
 }
+/* BACKUPS: cópia completa do banco. Automática todo dia 1º do mês (servidor) + botão manual. */
+function bkpSalvar(nome,txt,tipo){const b=new Blob([txt],{type:tipo});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=nome;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);}
+function bkpCSV(d){
+  const q=v=>{v=v==null?"":String(v);return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+  const ped=((d.tabelas||{}).app_docs||[]).filter(r=>r.col==="orders").map(r=>r.data||{}).filter(o=>o.createdAt).sort((a,b)=>a.createdAt-b.createdAt);
+  const L=[["Data","Hora","Nº","Cliente","Tipo","Comanda","Itens","Entrega","Total","Pago","Pagamento","Status","Endereço","Obs"].join(";")];
+  const n=v=>(Number(v)||0).toFixed(2).replace(".",",");
+  ped.forEach(o=>{const t=new Date(o.createdAt);L.push([t.toLocaleDateString("pt-BR"),t.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}),o.num,o.cliente,o.tipo,o.comanda,(o.itens||[]).map(i=>(i.q||1)+"x "+i.n+(i.combo?" + combo":"")+(i.obs?" ("+i.obs+")":"")).join(" | "),n(o.entrega),n(o.total),o.pago?"sim":"não",o.pag,o.status,o.end,o.obs].map(q).join(";"));});
+  return "﻿"+L.join("\r\n");
+}
+async function bkpBaixar(id,em,btn){
+  const t0=btn.textContent;btn.disabled=true;btn.textContent="Baixando…";
+  try{const d=await rpcSB("backup_baixar",{p_id:id});const dt=new Date(em),nome="KEVAO-backup-"+dt.toISOString().slice(0,10)+"-n"+id;
+    bkpSalvar(nome+".json",JSON.stringify(d),"application/json");setTimeout(()=>bkpSalvar(nome+"-pedidos.csv",bkpCSV(d),"text/csv;charset=utf-8"),800);btn.textContent="Baixado ✓";}
+  catch(e){btn.textContent="Falhou. Tente de novo";}
+  setTimeout(()=>{btn.disabled=false;btn.textContent=t0;},4000);
+}
+async function renderBkp(){
+  const box=$("bkpBox");if(!box)return;let L;
+  try{L=await rpcSB("backup_lista");}catch(e){box.replaceChildren(el("div",{class:"card"},el("span",{class:"mut"},"Não foi possível carregar os backups. Verifique a internet.")));return;}
+  const kb=b=>b>1048576?(b/1048576).toFixed(1).replace(".",",")+" MB":Math.round(b/1024)+" KB";
+  const nPed=r=>((r||{}).app_docs||0);
+  box.replaceChildren(
+    el("div",{class:"card",style:"margin-top:0"},el("h3",{},"Backups do sistema"),
+      el("div",{class:"mut",style:"font-size:13px;margin:-4px 0 10px"},"Cópia completa de tudo desde o primeiro dia: pedidos, faturamento, cardápio, clientes e configurações. O sistema faz um backup sozinho todo dia 1º de cada mês, de madrugada. Baixar gera dois arquivos: o backup completo (.json) e a lista de pedidos para abrir no Excel (.csv). Guarde no computador ou no Google Drive."),
+      el("button",{class:"btn",style:"width:100%",onclick:async e=>{const b=e.target;b.disabled=true;b.textContent="Fazendo backup…";try{await rpcSB("backup_agora");await renderBkp();}catch(_){b.disabled=false;b.textContent="Falhou. Tente de novo";}}},"Fazer backup agora")),
+    el("div",{class:"card"},el("h3",{},"Backups guardados"),
+      ...(L.length?L.map(b=>el("div",{class:"row",style:"align-items:center"},el("div",{class:"n"},new Date(b.em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}),
+          el("div",{class:"mut"},(/mensal/.test(b.origem)?"Automático do mês":/manual/.test(b.origem)?"Feito na hora":"Primeiro backup (desde o 1º dia)")+" · "+kb(b.tamanho))),
+        el("button",{class:"btn sec",style:"margin:0;padding:8px 14px",onclick:e=>bkpBaixar(b.id,b.em,e.target)},"Baixar"))):[el("div",{class:"mut"},"Nenhum backup ainda.")])));
+}
 async function startCons(db){
   try{const u=await claude.use("user");if(!u||!(await u.canEdit()))return;}catch(e){return;}
-  consRef=db.collection("consumo");$("rCons").hidden=false;$("rMoto").hidden=false;$("rClube").hidden=false;$("rSite").hidden=false;initCons();
+  consRef=db.collection("consumo");$("rCons").hidden=false;$("rMoto").hidden=false;$("rClube").hidden=false;$("rSite").hidden=false;$("rBkp").hidden=false;initCons();
   consRef.onSnapshot(snap=>{cons=snap.docs.map(d=>({id:d.id,...d.data()})).filter(c=>c.dia);renderCons();},()=>{});
 }
 /* não redesenha campos enquanto alguém digita (evita o teclado fechar) */
