@@ -219,7 +219,7 @@ header button.ping .bdg svg{animation:sino 1.2s ease 3;transform-origin:50% 10%}
   <div id="menuArea"><div class="chips" id="chips"></div>
   <div class="mut" style="text-align:center;font-size:13px;margin:-2px 0 4px">Arraste para o lado para trocar de seção</div>
   <div id="grid" style="min-height:260px"></div></div>
-  <details class="card" hidden><summary style="font-weight:700">Disponibilidade do cardápio</summary><div id="disp"></div></details>
+  <details class="card" id="dispCard" hidden><summary style="font-weight:700">Disponibilidade do cardápio (delivery e esgotados)</summary><div id="disp"></div></details>
 
 
 
@@ -350,6 +350,7 @@ header button.ping .bdg svg{animation:sino 1.2s ease 3;transform-origin:50% 10%}
   }
   function aplicaPerfil(){
     const $=id=>document.getElementById(id);
+    if($("dispCard"))$("dispCard").hidden=!(perfil==="admin"||perfil==="dono");
     if(perfil==="cozinha"){["tCaixa","tRes"].forEach(t=>{if($(t))$(t).style.display="none";});if(typeof setView==="function")setView("cozinha");}
     if(perfil==="caixa"){if($("tRes"))$("tRes").style.display="none";if($("verHist"))$("verHist").style.display="none";if(typeof view!=="undefined"&&view==="resumo"&&typeof setView==="function")setView("caixa");}
   }
@@ -450,7 +451,7 @@ function el(t,p,...k){const e=document.createElement(t);for(const a in p||{}){if
 const WA="5543996033889";
 const OBS=new Set([...MENU["Lanches"],...MENU["Combos"]].map(x=>x[0]));
 const DEFAULT_OFF=["X-Burguer","X-Salada","X-Frango","X-Bacon","Combo Casal Bacon","Combo Casal Salada","Combo Casal Misto","Combo Família Bacon","Combo Família Salada","Combo Família Misto"];
-let OFF=new Set(DEFAULT_OFF),cfgRef=null;
+let OFF=new Set(DEFAULT_OFF),OFFDEL=new Set(),cfgRef=null;
 const PERNIL={"Tropicália":1};
 const BAT={"Batata Individual":"Individual","Batata":"Normal","Batata com Cheddar e Bacon":"Cheddar e bacon"};
 const COMBO_ADD=13;/* combo = preço do lanche + R$ 13 (batata + refrigerante lata à escolha) */
@@ -471,7 +472,7 @@ const pr=i=>(i.p||0)+adSoma(i), total=()=>Math.round((cart.reduce((s,i)=>s+pr(i)
 const moeda=v=>{const n=parseFloat(String(v||"").replace(/[^\d,.-]/g,"").replace(/\.(?=\d{3}(\D|$))/g,"").replace(",","."));return isFinite(n)&&n>0?Math.round(n*100)/100:0;};
 const taxa=()=>moeda($("taxa")&&$("taxa").value);
 const qtyOf=n=>cart.filter(i=>i.n===n).reduce((s,i)=>s+i.q,0);
-const list=c=>(MENU[c]||[]).filter(x=>(!x[2]||tipo==="Delivery")&&!OFF.has(x[0]));
+const list=c=>(MENU[c]||[]).filter(x=>(!x[2]||tipo==="Delivery")&&!OFF.has(x[0])&&!(tipo==="Delivery"&&OFFDEL.has(x[0])));
 
 /* ---------- navegação ---------- */
 function setView(v){const mudou=view!==v;view=v;try{renderCart();}catch(e){}$("vCaixa").hidden=v!=="caixa";$("vCoz").hidden=v!=="cozinha";$("vCli").hidden=v!=="cardapio";$("vRes").hidden=v!=="resumo";
@@ -533,17 +534,30 @@ function medeHeader(){const h=document.querySelector("header");if(h)document.doc
 addEventListener("resize",medeHeader);addEventListener("load",medeHeader);setTimeout(medeHeader,0);
 function pillUpdate(){$("pill").hidden=true;}
 const act=()=>SECS.filter(k=>itemsOf(k).length);
+/* DISPONIBILIDADE: cada item pode estar Disponível, Sem delivery (some do site de delivery e do Caixa no Delivery) ou Esgotado (some de tudo) */
+function estadoDe(n){return OFF.has(n)?"off":OFFDEL.has(n)?"del":"ok";}
 function drawDisp(){
+  const box=$("disp");if(!box)return;
   const all=[...Object.entries(MENU).map(([k,v])=>[k,v.map(x=>x[0])]),["Adicionais",ADIC.map(x=>"+ "+x[0])]];
-  $("disp").replaceChildren(...all.flatMap(([k,names])=>[el("h3",{style:"margin:14px 0 2px;font-size:15px"},k),...names.map(n=>el("div",{class:"row"},el("div",{class:"n",style:OFF.has(n)?"opacity:.5;text-decoration:line-through":""},n+(DEL.has(n)?" · só no Delivery":"")),el("button",{class:"btn sec",style:"margin:0;padding:6px 12px",onclick:()=>toggleOff(n)},OFF.has(n)?"Mostrar":"Ocultar")))]));
+  const ops=[["ok","Disponível"],["del","Sem delivery"],["off","Esgotado"]];
+  const nOff=[...OFF].filter(n=>all.some(([,ns])=>ns.includes(n))).length,nDel=OFFDEL.size;
+  box.replaceChildren(
+    el("div",{class:"mut",style:"font-size:13px;margin:6px 0 4px"},"Sem delivery: some do site de delivery e do Caixa no Delivery, mas continua no balcão e na mesa. Esgotado: some de tudo. Vale na hora para todos os aparelhos e para o site."),
+    el("div",{style:"font-size:13px;margin-bottom:6px;font-weight:600"},(nDel?nDel+" sem delivery":"Tudo no delivery")+" · "+(nOff?nOff+" esgotado(s)":"nada esgotado")),
+    ...all.flatMap(([k,names])=>[el("h3",{style:"margin:14px 0 2px;font-size:15px"},k),...names.map(n=>{const e=estadoDe(n);
+      return el("div",{class:"row",style:"align-items:center;gap:8px;flex-wrap:wrap"},
+        el("div",{class:"n",style:(e==="off"?"opacity:.5;text-decoration:line-through;":e==="del"?"opacity:.75;":"")+"flex:1;min-width:140px"},n+(DEL.has(n)?" · só no Delivery":"")),
+        el("div",{class:"seg",style:"display:flex;gap:4px"},...ops.map(([v,t])=>el("button",{class:"btn "+(v===e?"":"sec"),style:"margin:0;padding:6px 10px;font-size:12.5px"+(v===e&&v==="off"?";background:#8a3b2a":v===e&&v==="del"?";background:#a8742e":""),onclick:()=>setDisp(n,v)},t))));})]));
 }
-async function toggleOff(n){
-  const t=new Set(OFF);t.has(n)?t.delete(n):t.add(n);OFF=t;cart=cart.filter(i=>!OFF.has(i.n));renderCart();drawCaixa();
+async function setDisp(n,v){
+  const o=new Set(OFF),d=new Set(OFFDEL);o.delete(n);d.delete(n);if(v==="off")o.add(n);if(v==="del")d.add(n);
+  OFF=o;OFFDEL=d;cart=cart.filter(i=>!OFF.has(i.n)&&!(tipo==="Delivery"&&OFFDEL.has(i.n)));renderCart();drawCaixa();drawDisp();
   if(!cfgRef)return;
-  try{await cfgRef.doc("cardapio").set({off:[...t]});}catch(e){showWarn("Não foi possível salvar a disponibilidade.");}
+  try{await cfgRef.doc("cardapio").set({off:[...o],offDel:[...d]});}catch(e){showWarn("Não foi possível salvar a disponibilidade.");}
 }
+async function toggleOff(n){return setDisp(n,OFF.has(n)?"ok":"off");}
 function drawCaixa(){
-  $("tipos").replaceChildren(...["Local","Viagem","Delivery"].map(t=>el("button",{class:t===tipo?"on":"",onclick:()=>{tipo=t;if(t!=="Delivery")cart=cart.filter(i=>!DEL.has(i.n));if(!list(cat))cat="Lanches";drawCaixa();renderCart();}},t)));
+  $("tipos").replaceChildren(...["Local","Viagem","Delivery"].map(t=>el("button",{class:t===tipo?"on":"",onclick:()=>{tipo=t;if(t!=="Delivery")cart=cart.filter(i=>!DEL.has(i.n));else cart=cart.filter(i=>!OFFDEL.has(i.n));if(!list(cat))cat="Lanches";drawCaixa();renderCart();}},t)));
   {const A=act();if(!A.includes(cat))cat=A[0]||"Lanches";}
   $("chips").replaceChildren(...act().map(k=>el("button",{class:k===cat?"on":"",onclick:()=>goSec(k)},k)));
   $("pgs").replaceChildren(el("button",{class:!pago?"on":"",onclick:()=>{pago=false;pag="";drawCaixa();}},"Ainda não pagou"),el("button",{class:pago?"on":"",onclick:()=>{pago=true;drawCaixa();}},"Já pagou"));
@@ -1413,7 +1427,7 @@ document.addEventListener("focusout",()=>setTimeout(()=>{if(pendRender&&!digitan
   ordersRef=db.collection("orders");
   cfgRef=db.collection("config");
   startCons(db);
-  cfgRef.onSnapshot(snap=>{{const lj=snap.docs.find(x=>x.id==="loja");lojaAberta=lj?!!lj.data().aberto:null;lojaMoto=lj&&lj.data().motoboy||"";lojaCfg=lj?lj.data():{};try{renderOnline();}catch(e){}}{const mc=snap.docs.find(x=>x.id==="motoboy");motoCfg=mc?mc.data()||{}:{};try{renderMoto();}catch(e){}}const d=snap.docs.find(x=>x.id==="cardapio");OFF=new Set(d&&d.data().off?d.data().off:DEFAULT_OFF);cart=cart.filter(i=>!OFF.has(i.n));renderCart();drawCaixa();},()=>{});
+  cfgRef.onSnapshot(snap=>{{const lj=snap.docs.find(x=>x.id==="loja");lojaAberta=lj?!!lj.data().aberto:null;lojaMoto=lj&&lj.data().motoboy||"";lojaCfg=lj?lj.data():{};try{renderOnline();}catch(e){}}{const mc=snap.docs.find(x=>x.id==="motoboy");motoCfg=mc?mc.data()||{}:{};try{renderMoto();}catch(e){}}const d=snap.docs.find(x=>x.id==="cardapio");OFF=new Set(d&&d.data().off?d.data().off:DEFAULT_OFF);OFFDEL=new Set(d&&d.data().offDel||[]);cart=cart.filter(i=>!OFF.has(i.n)&&!(tipo==="Delivery"&&OFFDEL.has(i.n)));renderCart();drawCaixa();},()=>{});
   const onOrders=snap=>{lastSync=Date.now();
     orders=snap.docs.map(d=>{const o={id:d.id,...d.data()};(o.itens||[]).forEach(i=>{if(/^X(Burguer|Salada|Frango|Calabresa|Bacon)$/.test(i.n))i.n="X-"+i.n.slice(1);if(RENOME[i.n])i.n=RENOME[i.n];});return o;});
     {const sit=orders.filter(o=>o.origem==="online"&&o.autoAceito);const ids=new Set(sit.map(o=>o.id));

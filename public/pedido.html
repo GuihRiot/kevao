@@ -260,7 +260,7 @@ function limpaCart(){cart=cart.filter(i=>L.itens[i.n]&&!L.off.includes(i.n));car
 
 async function init(){
   const st=ls.get("kv_ped");
-  try{L=await rpc("loja_publica");L.off=L.off||[];}catch(e){$("app").replaceChildren(el("div",{class:"fechado"},el("h2",{},"Sem conexão"),el("p",{class:"mut"},"Não foi possível carregar o cardápio. Verifique a internet."),el("button",{class:"btn",onclick:()=>location.reload()},"Tentar de novo")));return;}
+  try{L=await rpc("loja_publica");L.off=L.off||[];if(MODO==="Delivery")L.off=L.off.concat(L.offDel||[]);}catch(e){$("app").replaceChildren(el("div",{class:"fechado"},el("h2",{},"Sem conexão"),el("p",{class:"mut"},"Não foi possível carregar o cardápio. Verifique a internet."),el("button",{class:"btn",onclick:()=>location.reload()},"Tentar de novo")));return;}
   const ua=navigator.userAgent;KT.ev("visita",{dev:/iphone|ipad/i.test(ua)?"iphone":/android/i.test(ua)?"android":"pc",w:innerWidth,ms:Date.now()-T0});
   if(Date.now()-T0>4000)KT.ev("lento",{ms:Date.now()-T0});
   const ck=ls.get("kv_clube");if(ck&&ck.t){try{CLUBE=await rpc("clube_oi",{p_token:ck.t});if(!CLUBE)ls.del("kv_clube");}catch(e){}}
@@ -666,7 +666,7 @@ function drawCheckout(){
     }catch(e){enviando=false;$("barBtn").disabled=false;$("barBtn").firstChild.textContent=txtEnv;
       const c=String(e.code||"").split(/\s/)[0];KT.ev("erro_envio",{c});erro.textContent=ERR[c]||"Não foi possível enviar o pedido. Tente de novo.";erro.hidden=false;erro.scrollIntoView({behavior:"smooth",block:"center"});
       if(c==="COTACAO"){cot=null;ls.del("kv_cot");recalc();}
-      if(c==="ITEM"||c==="ADIC"||c==="FECHADO"){try{L=await rpc("loja_publica");L.off=L.off||[];limpaCart();}catch(_){}if(c==="FECHADO"&&fase().fase!=="aberto"&&fase().fase!=="espera"){tela="menu";draw();}}}
+      if(c==="ITEM"||c==="ADIC"||c==="FECHADO"){try{L=await rpc("loja_publica");L.off=L.off||[];if(MODO==="Delivery")L.off=L.off.concat(L.offDel||[]);limpaCart();}catch(_){}if(c==="FECHADO"&&fase().fase!=="aberto"&&fase().fase!=="espera"){tela="menu";draw();}}}
   });
   $("barBtn").lastChild.replaceWith(totEl.cloneNode(true));
   const obsSync=()=>{$("barBtn").lastChild.textContent=totEl.textContent;};new MutationObserver(obsSync).observe(totEl,{childList:true,characterData:true,subtree:true});
