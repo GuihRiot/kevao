@@ -8,7 +8,7 @@
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{--bg:#F4EEE3;--card:#EBE1CD;--tx:#1F1B18;--mut:#6E6254;--ac:#AB492B;--onac:#F4EEE3;--acx:#1F1B18;--hd:#D6C3A1;--bd:#D6C3A1;--ok:#4E7352;--wr:#AB492B;--sd:#8A7240;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1F1B18;--card:#2B2622;--tx:#F4EEE3;--mut:#B3A792;--bd:#453D35;--ac:#B5502F;--acx:#14110F;--ok:#6B9A70;--wr:#C45A3A;color-scheme:dark}}
@@ -287,7 +287,7 @@ header button.ping .bdg svg{animation:sino 1.2s ease 3;transform-origin:50% 10%}
 <div id="pill" hidden></div>
 <div id="modal" hidden></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="ponte.js?v=1"></script><script src="lib/supabase-js-2.45.4.js"></script>
 <style>
 #loginOv{position:fixed;inset:0;z-index:100;background:#1F1B18;color:#F4EEE3;display:flex;align-items:center;justify-content:center;padding:24px}
 #loginOv{overflow:hidden}#loginOv::before{content:"";position:absolute;left:0;right:0;bottom:0;height:26%;background:linear-gradient(to top,rgba(31,27,24,.15),rgba(31,27,24,.55) 55%,#1F1B18 100%),url(/grelha.jpg) center 65%/cover no-repeat;pointer-events:none}
@@ -305,10 +305,10 @@ header button.ping .bdg svg{animation:sino 1.2s ease 3;transform-origin:50% 10%}
 <script>
 /* ===== Camada KEVÃO: login (Supabase Auth) + banco em tempo real (Supabase) ===== */
 (function(){
-  const SB_URL="https://rahgwjqdghchkkpydjrh.supabase.co";
+  const SB_URL=window.KV_BASE||"https://rahgwjqdghchkkpydjrh.supabase.co";
   const SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJhaGd3anFkZ2hjaGtrcHlkanJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM5MjM3MzAsImV4cCI6MjEwOTQ5OTczMH0.Mqmjjah5Jf2G8-c338EOUSv7bcgdJH030xrAMuDszFI";
   window.KV_SB={u:SB_URL,k:SB_KEY};
-  const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kevao-auth"}});
+  const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kevao-auth"},realtime:{reconnectAfterMs:t=>[2000,5000,10000,20000,30000][Math.min(t-1,4)]||30000}});
   window.__sb=sb;
   let perfil=null,nome="",resolveLogin;const logged=new Promise(r=>resolveLogin=r);
   const COLS=["orders","config","consumo"];
@@ -372,8 +372,9 @@ header button.ping .bdg svg{animation:sino 1.2s ease 3;transform-origin:50% 10%}
   }
   async function resync(){
     if(!perfil)return;
-    for(const col of COLS){if(!subs[col].length)continue;try{const r=await loadCol(col);if(r.mudou)emit(col,r.changes);}catch(e){}}
-    net(true);
+    let ok=true;
+    for(const col of COLS){if(!subs[col].length)continue;try{const r=await loadCol(col);if(r.mudou)emit(col,r.changes);}catch(e){ok=false;}}
+    net(ok);
   }
   function sub(col,cb,err,o){
     const s={cb,err,o};subs[col].push(s);
@@ -398,24 +399,34 @@ header button.ping .bdg svg{animation:sino 1.2s ease 3;transform-origin:50% 10%}
   const db={collection};
 
   /* ---------- tempo real + ressincronização ---------- */
-  let ch=null,retry=null;
+  /* Cada tentativa usa um canal novo; avisos de canais antigos são ignorados
+     (antes, fechar o canal antigo disparava outra reconexão e virava um ciclo). */
+  let ch=null,retry=null,falhas=0,rtOk=false,geracao=0;
+  function agenda(){clearTimeout(retry);const t=Math.min(60000,3000*Math.pow(2,Math.min(falhas,5)))+Math.random()*1500;retry=setTimeout(startRealtime,t);}
   function startRealtime(){
-    if(ch){try{sb.removeChannel(ch);}catch(e){}}
-    ch=sb.channel("kevao-docs").on("postgres_changes",{event:"*",schema:"public",table:"app_docs"},p=>{
+    clearTimeout(retry);retry=null;
+    const minha=++geracao;
+    if(ch){const velho=ch;ch=null;try{sb.removeChannel(velho);}catch(e){}}
+    const c=sb.channel("kevao-docs-"+minha);ch=c;
+    c.on("postgres_changes",{event:"*",schema:"public",table:"app_docs"},p=>{
+      if(minha!==geracao)return;
       const n=p.new&&p.new.col?p.new:null,o=p.old||{},col=(n&&n.col)||o.col;if(!col||!cache[col]||!subs[col].length)return;
       if(p.eventType==="DELETE"){if(!cache[col].has(o.id))return;cache[col].delete(o.id);sig[col]=assinatura(cache[col]);emit(col,[{type:"removed"}]);return;}
       const old=cache[col].get(n.id);if(old&&JSON.stringify(old)===JSON.stringify(n.data))return;
       cache[col].set(n.id,n.data);sig[col]=assinatura(cache[col]);emit(col,[{type:old?"modified":"added",doc:{id:n.id,data:()=>n.data}}]);
     }).subscribe(st=>{
-      if(st==="SUBSCRIBED"){net(true);resync();}
-      if(st==="CHANNEL_ERROR"||st==="TIMED_OUT"||st==="CLOSED"){net(false);clearTimeout(retry);retry=setTimeout(startRealtime,3000);}
+      if(minha!==geracao)return;
+      if(st==="SUBSCRIBED"){falhas=0;rtOk=true;net(true);resync();}
+      else if(st==="CHANNEL_ERROR"||st==="TIMED_OUT"||st==="CLOSED"){rtOk=false;falhas++;geracao++;if(ch===c){ch=null;try{sb.removeChannel(c);}catch(e){}}try{sb.realtime.disconnect();}catch(e){}if(!retry)agenda();}
     });
   }
   function net(ok){let b=document.getElementById("netBar");if(ok){if(b)b.remove();return;}if(!b){b=document.createElement("div");b.id="netBar";b.textContent="Reconectando…";document.body.appendChild(b);}}
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&perfil){resync();}});
-  window.addEventListener("online",()=>{if(perfil){startRealtime();}});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&perfil){resync();if(!rtOk&&!retry)startRealtime();}});
+  window.addEventListener("online",()=>{if(perfil){falhas=0;startRealtime();resync();}});
   window.addEventListener("offline",()=>net(false));
-  setInterval(()=>{if(perfil&&!document.hidden)resync();},20000);
+  /* conferência periódica: a cada 20 s sem tempo real, a cada 60 s com tempo real funcionando */
+  let ultimaConf=0;
+  setInterval(()=>{if(!perfil||document.hidden)return;const ag=Date.now();if(rtOk&&ag-ultimaConf<60000)return;ultimaConf=ag;resync();},20000);
 
   /* ---------- substitui o window.claude do artefato ---------- */
   const user={canEdit:async()=>{await logged;return perfil==="admin"||perfil==="dono";},isOwner:async()=>{await logged;return perfil==="admin";},can:async()=>true,perfil:()=>perfil,nome:()=>nome};

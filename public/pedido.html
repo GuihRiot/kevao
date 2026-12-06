@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head>
+<html lang="pt-BR"><head><script src="ponte.js?v=1"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1F1B18">
@@ -9,7 +9,7 @@
 <link rel="manifest" href="/pedido-manifest.json">
 <meta name="apple-mobile-web-app-title" content="Kevão Delivery">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{--bg:#F4EEE3;--card:#EBE0CE;--tx:#1F1B18;--mut:#6E6257;--bd:#D9CBB3;--ac:#AB492B;--onac:#F4EEE3;--dk:#1F1B18;--areia:#D6C3A1;--ok:#3C7A46;--wr:#B23A26}
 *{box-sizing:border-box}
@@ -179,7 +179,7 @@ textarea{resize:vertical;min-height:70px}
 <div class="bar" id="bar" hidden><button class="btn" id="barBtn"></button></div>
 
 <script>
-const SB="https://rahgwjqdghchkkpydjrh.supabase.co",KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJhaGd3anFkZ2hjaGtrcHlkanJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM5MjM3MzAsImV4cCI6MjEwOTQ5OTczMH0.Mqmjjah5Jf2G8-c338EOUSv7bcgdJH030xrAMuDszFI";
+const SB=window.KV_BASE||"https://rahgwjqdghchkkpydjrh.supabase.co",KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJhaGd3anFkZ2hjaGtrcHlkanJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM5MjM3MzAsImV4cCI6MjEwOTQ5OTczMH0.Mqmjjah5Jf2G8-c338EOUSv7bcgdJH030xrAMuDszFI";
 const WA="5543996033889";
 async function rpc(fn,body){
   let r;try{r=await fetch(SB+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify(body||{})});}catch(e){try{KT.ev("sem_rede",{fn});}catch(_){}throw Object.assign(new Error("REDE"),{code:"REDE"});}

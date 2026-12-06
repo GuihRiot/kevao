@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head>
+<html lang="pt-BR"><head><script src="ponte.js?v=1"></script>
 <meta charset="utf-8">
 <!-- Ícone: moto do Font Awesome Free (fontawesome.com), licença CC BY 4.0 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kevão Moto">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{--bg:#F4EEE3;--card:#EBE0CE;--tx:#1F1B18;--mut:#6E6257;--bd:#D9CBB3;--ac:#AB492B;--onac:#F4EEE3;--dk:#1F1B18;--areia:#D6C3A1;--ok:#3C7A46;--wr:#B23A26}
 *{box-sizing:border-box}
@@ -74,7 +74,7 @@ h2{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
 <main id="app"><div class="vazio">Carregando…</div></main>
 <div id="toast" hidden></div>
 <script>
-const SB="https://rahgwjqdghchkkpydjrh.supabase.co",KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJhaGd3anFkZ2hjaGtrcHlkanJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM5MjM3MzAsImV4cCI6MjEwOTQ5OTczMH0.Mqmjjah5Jf2G8-c338EOUSv7bcgdJH030xrAMuDszFI";
+const SB=window.KV_BASE||"https://rahgwjqdghchkkpydjrh.supabase.co",KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJhaGd3anFkZ2hjaGtrcHlkanJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM5MjM3MzAsImV4cCI6MjEwOTQ5OTczMH0.Mqmjjah5Jf2G8-c338EOUSv7bcgdJH030xrAMuDszFI";
 const ORIGEM="Av. Saul Elkind, 3665, Londrina - PR";
 const $=id=>document.getElementById(id);
 function el(t,p,...k){const e=document.createElement(t);for(const a in p||{}){if(a==="class")e.className=p[a];else if(a.startsWith("on")||a==="value"||a==="disabled")e[a]=p[a];else e.setAttribute(a,p[a]);}k.flat().forEach(c=>{if(c!==null&&c!==undefined&&c!==""&&c!==false)e.append(c.nodeType?c:document.createTextNode(String(c)));});return e;}

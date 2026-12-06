@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<!doctype html><html lang="pt-BR"><head><script src="ponte.js?v=1"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>KEVÃO · Telão</title><link rel="icon" href="/favicon.png">
 <style>
@@ -64,7 +64,7 @@ video.on{opacity:1}
 <div id="off">Sem conexão · tentando de novo</div>
 <div id="ini"><img src="/logo.png" alt=""><b>Toque para iniciar o telão</b><span>Ativa o som da chamada das comandas e a tela cheia. Depois é só deixar ligado.</span></div>
 <script>
-const SB="https://rahgwjqdghchkkpydjrh.supabase.co",KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJhaGd3anFkZ2hjaGtrcHlkanJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM5MjM3MzAsImV4cCI6MjEwOTQ5OTczMH0.Mqmjjah5Jf2G8-c338EOUSv7bcgdJH030xrAMuDszFI";
+const SB=window.KV_BASE||"https://rahgwjqdghchkkpydjrh.supabase.co",KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJhaGd3anFkZ2hjaGtrcHlkanJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM5MjM3MzAsImV4cCI6MjEwOTQ5OTczMH0.Mqmjjah5Jf2G8-c338EOUSv7bcgdJH030xrAMuDszFI";
 const $=id=>document.getElementById(id);
 const Q=new URLSearchParams(location.search);
 /* ---------- orientação: ?pe força em pé, ?deitado força deitado; senão pela tela */
