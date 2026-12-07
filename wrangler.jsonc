@@ -5,6 +5,6 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": true
+    "run_worker_first": ["/sb", "/sb/*", "/kevaa-q7m4", "/kevaa-q7m4/*", "/motoboy", "/motoboy.html", "/motoboy/", "/pedido", "/pedido.html", "/pedido/"]
   }
 }

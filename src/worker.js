@@ -4,36 +4,29 @@
    O resto (telas, fotos, vídeos) continua servido direto pelos arquivos estáticos. */
 const ALVO = "https://rahgwjqdghchkkpydjrh.supabase.co";
 
-/* Endereço privado: as telas só abrem com este prefixo (o endereço antigo mostra "Sistema encerrado").
-   Fotos, ícones e vídeos continuam servidos normalmente. */
+/* Endereço antigo de demonstração: volta para a raiz. */
 const PREFIXO = "/kevaa-q7m4";
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname === "/sb" || url.pathname.startsWith("/sb/")) return ponte(req, url);
-    if (url.pathname === PREFIXO) return Response.redirect(url.origin + PREFIXO + "/" + url.search, 302);
-    if (url.pathname.startsWith(PREFIXO + "/")) {
-      const u = new URL(req.url);
-      u.pathname = url.pathname.slice(PREFIXO.length) || "/";
-      const r = await env.ASSETS.fetch(new Request(u, req));
-      if (r.status >= 300 && r.status < 400) { // ex.: /pedido.html -> /pedido: mantém o prefixo
-        const loc = r.headers.get("location") || "";
-        if (loc.startsWith("/")) return Response.redirect(url.origin + PREFIXO + loc, r.status);
-      }
-      return r;
+    if (url.pathname === PREFIXO || url.pathname.startsWith(PREFIXO + "/")) {
+      return Response.redirect(url.origin + (url.pathname.slice(PREFIXO.length) || "/") + url.search, 302);
     }
-    const ultimo = url.pathname.split("/").pop();
-    const ehTela = url.pathname === "/" || !ultimo.includes(".") || ultimo.endsWith(".html");
-    if (ehTela) return encerrado();
+    // Painel do motoqueiro e pedido por delivery desativados (07/12/2026)
+    const p = url.pathname.replace(/\.html$/, "").replace(/\/$/, "");
+    if (p === "/motoboy") return desativado("Painel do motoqueiro desativado", "Este painel não está mais em uso.");
+    if (p === "/pedido" && !url.searchParams.has("balcao") && !url.searchParams.has("mesa"))
+      return desativado("Delivery desativado", "No momento não estamos recebendo pedidos de delivery pelo site.");
     return env.ASSETS.fetch(req);
   },
 };
 
-function encerrado() {
-  const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Sistema encerrado</title>
+function desativado(t, d) {
+  const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${t}</title>
 <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1c1714;color:#efe6da;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;text-align:center;padding:24px}h1{font-size:22px;margin:0 0 8px}p{opacity:.7;margin:0}</style></head>
-<body><div><h1>Sistema encerrado</h1><p>Este endereço não está mais em uso.</p></div></body></html>`;
+<body><div><h1>${t}</h1><p>${d}</p></div></body></html>`;
   return new Response(html, { status: 410, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
 }
 
